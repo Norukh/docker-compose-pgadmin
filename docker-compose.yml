@@ -1,0 +1,41 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:latest
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: example
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - 5432:5432
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@pgadmin.com  # TODO: What should this be? Not clear from the docs at https://www.pgadmin.org/docs/pgadmin4/development/container_deployment.html#environment-variables
+      PGADMIN_DEFAULT_PASSWORD: postgres
+      PGADMIN_LISTEN_PORT: 80
+      # The following values are (and must be)
+      # Python bool literals, not a YAML bools!
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+    entrypoint:
+          - "/bin/sh"
+          - "-c"
+          - "/bin/echo 'db:5432:*:postgres:example' > /tmp/pgpass && chmod 600 /tmp/pgpass && /entrypoint.sh"
+          # See https://github.com/asaikali/docker-compose-postgres#setting-up-the-pgadmin-4-container
+    volumes:
+      - ./docker_pgadmin_servers.json:/pgadmin4/servers.json
+      - pgadmin_data:/var/lib/pgadmin
+    ports:
+        - 15432:80
+    depends_on:
+        - db
+
+volumes:
+  db_data:
+  pgadmin_data:
